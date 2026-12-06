@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>רן פיננסים — CRM v20</title>
+<title>רן פיננסים — CRM v21</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;}
@@ -463,6 +463,26 @@ select.form-input{cursor:pointer;}
       <div class="form-group full"><label class="form-label">הערות</label><textarea class="form-input" id="f-notes" rows="3" placeholder="הערות נוספות..."></textarea></div>
     </div>
 
+    <!-- PERSONAL / FAMILY / EMPLOYER (v21) -->
+    <div style="margin-top:18px;padding-top:16px;border-top:0.5px solid var(--brd)">
+      <div style="font-size:13px;font-weight:600;color:var(--txt);margin-bottom:14px">👨‍👩‍👧 פרטים אישיים, משפחה ומעסיק</div>
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">יישוב</label><input class="form-input" id="f-city"/></div>
+        <div class="form-group"><label class="form-label">רחוב ומספר</label><input class="form-input" id="f-street" placeholder="הרצל 12 דירה 4"/></div>
+        <div class="form-group"><label class="form-label">מצב משפחתי</label>
+          <select class="form-input" id="f-marital"><option value="">—</option><option>רווק/ה</option><option>נשוי/אה</option><option>גרוש/ה</option><option>אלמן/ה</option><option>ידוע/ה בציבור</option></select></div>
+        <div class="form-group"><label class="form-label">מעשן</label>
+          <select class="form-input" id="f-smoker"><option value="">—</option><option>לא</option><option>כן</option></select></div>
+        <div class="form-group"><label class="form-label">בן/בת זוג — שם</label><input class="form-input" id="f-spouse-name"/></div>
+        <div class="form-group"><label class="form-label">בן/בת זוג — ת.ז.</label><input class="form-input" id="f-spouse-id"/></div>
+        <div class="form-group"><label class="form-label">בן/בת זוג — תאריך לידה</label><input class="form-input" id="f-spouse-birth" type="date"/></div>
+        <div class="form-group"><label class="form-label">קשר אחרון עם הלקוח</label><input class="form-input" id="f-lastcontact" type="date"/></div>
+        <div class="form-group full"><label class="form-label">ילדים (שורה לכל ילד: שם, ת.ז., תאריך לידה)</label><textarea class="form-input" id="f-children" rows="3" placeholder="דין, 234249779, 31/10/2021"></textarea></div>
+        <div class="form-group"><label class="form-label">מעסיק</label><input class="form-input" id="f-employer"/></div>
+        <div class="form-group"><label class="form-label">ח.פ. מעסיק</label><input class="form-input" id="f-employer-id"/></div>
+      </div>
+    </div>
+
     <!-- PRODUCTS SECTION -->
     <div style="margin-top:18px;padding-top:16px;border-top:0.5px solid var(--brd)">
       <div style="font-size:13px;font-weight:600;color:var(--txt);margin-bottom:14px">📋 מוצרים פיננסיים</div>
@@ -675,6 +695,8 @@ function renderClients() {
   </table>`;
 }
 
+function escH(s){return String(s==null?'':s).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));}
+
 function showProfile(id) {
   const c = clients.find(x => x.id == id);
   if (!c) return;
@@ -701,6 +723,11 @@ function showProfile(id) {
         <div class="stat-row"><span class="sl">שכר</span><span class="sv">${c.salary ? '₪' + Number(c.salary).toLocaleString() : '—'}</span></div>
         <div class="stat-row"><span class="sl">מקור</span><span class="sv">${c.source || '—'}</span></div>
         <div class="stat-row"><span class="sl">חידוש</span><span class="sv">${c.renewal || '—'}</span></div>
+        ${[['כתובת',[c.street,c.city].filter(Boolean).join(', ')],['מצב משפחתי',c.marital],['מעשן',c.smoker],
+           ['בן/בת זוג',[c.spouseName,c.spouseId?'ת.ז '+c.spouseId:''].filter(Boolean).join(' · ')],
+           ['מעסיק',[c.employer,c.employerId?'ח.פ '+c.employerId:''].filter(Boolean).join(' · ')],
+           ['קשר אחרון',c.lastContact]].filter(r=>r[1]).map(r=>`<div class="stat-row"><span class="sl">${r[0]}</span><span class="sv">${escH(r[1])}</span></div>`).join('')}
+        ${c.children ? `<div class="stat-row"><span class="sl">ילדים</span><span class="sv" style="white-space:pre-line;text-align:left">${escH(c.children)}</span></div>` : ''}
         <div class="stat-row"><span class="sl">סטטוס</span><span class="sv"><span class="pill ${c.status === 'פעיל' ? 'pg' : c.status === 'בסיכון' ? 'pr' : 'py'}">${c.status || 'פעיל'}</span></span></div>
         ${c.notes ? `<div style="margin-top:12px;padding:10px;background:rgba(255,255,255,0.03);border-radius:8px;font-size:12px;color:var(--txt2)">${c.notes}</div>` : ''}
       </div>
@@ -758,6 +785,13 @@ function showProfile(id) {
 }
 
 // ─── CLIENT MODAL ────────────────────────────────────────────────────────────
+// שדות שנוספו בגרסה 21: [id בטופס, שם השדה בלקוח]
+const EXTRA_FIELDS = [
+  ['f-city','city'], ['f-street','street'], ['f-marital','marital'], ['f-smoker','smoker'],
+  ['f-spouse-name','spouseName'], ['f-spouse-id','spouseId'], ['f-spouse-birth','spouseBirth'],
+  ['f-lastcontact','lastContact'], ['f-children','children'], ['f-employer','employer'], ['f-employer-id','employerId'],
+];
+
 function openClientModal(id = null) {
   editingClientId = id;
   const modal = document.getElementById('client-modal');
@@ -779,12 +813,14 @@ function openClientModal(id = null) {
       document.getElementById('f-renewal').value = c.renewal || '';
       document.getElementById('f-birth').value = c.birth || '';
       document.getElementById('f-notes').value = c.notes || '';
+      EXTRA_FIELDS.forEach(([fid,key]) => document.getElementById(fid).value = c[key] || '');
       // Load products
       document.getElementById('products-list').innerHTML = '';
       (c.products||[]).forEach(p => addProduct(p));
     }
   } else {
     ['f-name','f-id','f-phone','f-email','f-salary','f-source','f-pension','f-premium','f-renewal','f-birth','f-notes'].forEach(id => document.getElementById(id).value = '');
+    EXTRA_FIELDS.forEach(([fid]) => document.getElementById(fid).value = '');
     document.getElementById('f-type').value = 'שכיר';
     document.getElementById('f-status').value = 'פעיל';
     document.getElementById('products-list').innerHTML = '';
@@ -828,6 +864,7 @@ function saveClient() {
     notes: document.getElementById('f-notes').value.trim(),
     products: products,
   };
+  EXTRA_FIELDS.forEach(([fid,key]) => data[key] = document.getElementById(fid).value.trim());
   
   if (editingClientId) {
     const idx = clients.findIndex(c => c.id == editingClientId);
@@ -939,6 +976,25 @@ function getAlerts() {
         alerts.push({ type: 'renewal', text: `חידוש פוליסה — ${c.name}`, desc: `פגה ב-${c.renewal} · ${days} ימים`, icon: '🔔', urgent: days < 14, clientId: c.id });
       } else if (rd < today) {
         alerts.push({ type: 'expired', text: `פוליסה פגה — ${c.name}`, desc: `פגה ב-${c.renewal}`, icon: '⚠️', urgent: true, clientId: c.id });
+      }
+    }
+    // יום הולדת ב-7 הימים הקרובים
+    if (c.birth) {
+      const b = new Date(c.birth);
+      if (!isNaN(b)) {
+        const next = new Date(today.getFullYear(), b.getMonth(), b.getDate());
+        if (next < new Date(today.getFullYear(), today.getMonth(), today.getDate())) next.setFullYear(today.getFullYear() + 1);
+        const days = Math.round((next - new Date(today.getFullYear(), today.getMonth(), today.getDate())) / 86400000);
+        if (days <= 7) alerts.push({ type: 'birthday', text: `יום הולדת — ${c.name}`, desc: days === 0 ? 'היום! 🎉' : `בעוד ${days} ימים`, icon: '🎂', urgent: false, clientId: c.id });
+      }
+    }
+    // לקוח שנשכח: פעיל/מעקב ואין קשר יותר מ-6 חודשים (לפי "קשר אחרון" או הפגישה האחרונה)
+    if (c.status !== 'לא פעיל') {
+      const mt = meetings.filter(m => m.clientId == c.id && m.date).map(m => m.date).sort().pop();
+      const last = [c.lastContact, mt].filter(Boolean).sort().pop();
+      if (last) {
+        const months = (today - new Date(last)) / (1000*60*60*24*30.4);
+        if (months >= 6) alerts.push({ type: 'forgotten', text: `לא היה קשר — ${c.name}`, desc: `קשר אחרון: ${last} (לפני ${Math.floor(months)} חודשים)`, icon: '📵', urgent: months >= 12, clientId: c.id });
       }
     }
   });
@@ -2726,9 +2782,13 @@ function cloudPush(force){
   _fbPushTimer = setTimeout(async () => {
     try{
       const json = JSON.stringify(collectAll());
+      // Firebase מגביל מסמך ל-1MB. מזהירים מראש כדי לא לאבד שמירה.
+      const kb = Math.round(new Blob([json]).size / 1024);
+      if (kb > 950) { setFbStatus(`⛔ הנתונים (${kb}KB) קרובים מדי לתקרת 1MB של Firebase — השמירה לענן נעצרה. גבה (ייצוא) ופנה לתיקון.`, 'var(--red)'); return; }
+      if (kb > 700) console.warn('CRM data size', kb, 'KB');
       _fbLastWritten = json;
       await fbSetDoc(fbDoc, { data: json, ts: Date.now(), device: navigator.platform || '' });
-      setFbStatus('🟢 מסונכרן — ' + new Date().toLocaleTimeString('he-IL'), 'var(--grn)');
+      setFbStatus(kb > 700 ? `🟡 מסונכרן, אבל הנתונים כבר ${kb}KB מתוך 1MB — כדאי לטפל בקרוב` : '🟢 מסונכרן — ' + new Date().toLocaleTimeString('he-IL'), kb > 700 ? 'var(--yel)' : 'var(--grn)');
     }catch(e){ setFbStatus('⚠️ שגיאת סנכרון: ' + e.message, 'var(--yel)'); }
   }, force ? 0 : 600);
 }
