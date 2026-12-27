@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>רן פיננסים — CRM v28</title>
+<title>רן פיננסים — CRM v29</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;}
@@ -191,7 +191,7 @@ select.form-input{cursor:pointer;}
 <div class="sidebar">
   <div class="logo">
     <div class="logo-ic">AM</div>
-    <div><div class="logo-t">רן פיננסים</div><div class="logo-s">CRM פנסיוני · v28</div></div>
+    <div><div class="logo-t">רן פיננסים</div><div class="logo-s">CRM פנסיוני · v29</div></div>
   </div>
   <div class="nav">
     <div class="nl">ראשי</div>
@@ -773,7 +773,7 @@ function clientComm(c){
     const t = p.type||'', bal = _cfNum(p.balance), pr = _cfNum(p.premium); let once = 0, mon = 0;
     if (p.status === 'פגה') return;
     if (/ביטוח|ריסק/.test(t) && !/מנהלים/.test(t)) { once = pr*12*COMM_RATES.riskUpfront; mon = pr*COMM_RATES.riskMonthly; r.risk += once; r.mRisk += mon; }
-    else if (/פנסי/.test(t)) { once = bal/1e6*COMM_RATES.pensionPerMillion; mon = _cfDeposit(p,true)*COMM_RATES.pensionMonthly; r.pension += once; r.mPension += mon; }
+    else if (/פנסי/.test(t)) { once = (_cfNum(p.transfer)||bal)/1e6*COMM_RATES.pensionPerMillion; /* היקף לפי הסכום שהועבר, אם ידוע */ mon = _cfDeposit(p,true)*COMM_RATES.pensionMonthly; r.pension += once; r.mPension += mon; }
     else if (/גמל|השתלמות|חי?סכון|סעיף 47/.test(t)) { once = bal/1e6*COMM_RATES.finPerMillion; mon = bal*COMM_RATES.finYearlyOnBalance/12; r.fin += once; r.mFin += mon; }
     if (!once && !mon) { r.skipped++; return; }
     r.monthly += mon; r.counted++; if (p.status === 'בתהליך') r.pending += once;
@@ -1053,7 +1053,7 @@ function saveClient() {
     const balance = row.querySelector('.prod-balance').value;
     const renewal = row.querySelector('.prod-renewal').value;
     const status = row.querySelector('.prod-status').value;
-    if (type || company) products.push({type, company, premium, balance, renewal, status});
+    if (type || company) products.push({...(row._orig||{}), type, company, premium, balance, renewal, status});
   });
 
   const data = {
@@ -1625,15 +1625,15 @@ function addProduct(data){
   const list=document.getElementById('products-list');
   if(!list)return;
   const div=document.createElement('div');
-  div.className='prod-row';
+  div.className='prod-row'; div._orig=data; // שומר שדות שאינם בטופס (תאריך, סכום העברה, מספר כיסויים)
   div.style.cssText='background:rgba(255,255,255,0.03);border:0.5px solid var(--brd);border-radius:10px;padding:12px;position:relative;margin-bottom:8px';
   div.innerHTML='<button onclick="this.closest(\'.prod-row\').remove()" style="position:absolute;top:8px;left:8px;background:rgba(239,68,68,0.12);border:0.5px solid rgba(239,68,68,0.3);color:var(--red);width:20px;height:20px;border-radius:50%;cursor:pointer;font-size:11px">✕</button>'
     +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'
     +'<div class="form-group"><label class="form-label">סוג מוצר</label><select class="form-input prod-type">'
-    +PRODUCT_TYPES.map(t=>'<option'+(data.type===t?' selected':'')+'>'+t+'</option>').join('')
+    +(data.type&&!PRODUCT_TYPES.includes(data.type)?[data.type,...PRODUCT_TYPES]:PRODUCT_TYPES).map(t=>'<option'+(data.type===t?' selected':'')+'>'+t+'</option>').join('')
     +'</select></div>'
     +'<div class="form-group"><label class="form-label">חברה</label><select class="form-input prod-company"><option value="">בחר...</option>'
-    +COMPANIES_LIST.map(c=>'<option'+(data.company===c?' selected':'')+'>'+c+'</option>').join('')
+    +(data.company&&!COMPANIES_LIST.includes(data.company)?[data.company,...COMPANIES_LIST]:COMPANIES_LIST).map(c=>'<option'+(data.company===c?' selected':'')+'>'+c+'</option>').join('')
     +'</select></div>'
     +'<div class="form-group"><label class="form-label">פרמיה חודשית (₪)</label><input class="form-input prod-premium" type="number" placeholder="0" value="'+(data.premium||'')+'"/></div>'
     +'<div class="form-group"><label class="form-label">צבירה (₪)</label><input class="form-input prod-balance" type="number" placeholder="0" value="'+(data.balance||'')+'"/></div>'
