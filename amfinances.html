@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>רן פיננסים — CRM v24</title>
+<title>רן פיננסים — CRM v25</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;}
@@ -191,7 +191,7 @@ select.form-input{cursor:pointer;}
 <div class="sidebar">
   <div class="logo">
     <div class="logo-ic">AM</div>
-    <div><div class="logo-t">רן פיננסים</div><div class="logo-s">CRM פנסיוני · v24</div></div>
+    <div><div class="logo-t">רן פיננסים</div><div class="logo-s">CRM פנסיוני · v25</div></div>
   </div>
   <div class="nav">
     <div class="nl">ראשי</div>
@@ -712,7 +712,7 @@ let _cfNoDate = false;
 const _cfVal = id => document.getElementById(id).value;
 function _cfAll(c){
   const seen = new Set(), out = [];
-  [...(c.products||[]), ...(c.policies||[]).map(p => ({type:p.type, company:p.company, premium:p.premium, balance:p.accumulated, status:p.status}))].forEach(p => {
+  [...(c.products||[]), ...(c.policies||[]).map(p => ({type:p.type, company:p.company, premium:p.premium, balance:p.accumulated, status:p.status, old:true}))].forEach(p => {
     const k = [p.type,p.company,p.premium||'',p.balance||''].join('|'); if (seen.has(k)) return; seen.add(k); out.push(p); });
   if (c.pension && !out.some(p => /פנסי/.test(p.type||''))) out.push({type:'קרן פנסיה', company:c.pension, premium:'', balance:''});
   return out;
@@ -760,18 +760,20 @@ function cfMonth(){
   _cfNoDate = false; renderClients();
 }
 // שיעורי עמלה: ניתן לשנות כאן
-const COMM_RATES = { finPerMillion:7000, pensionPerMillion:2500, riskUpfront:0.70, riskMonthly:0.23 };
+const COMM_RATES = { finPerMillion:7000, pensionPerMillion:2500, riskUpfront:0.70, riskMonthly:0.23, finMonthly:0.25, pensionMonthly:0.004 };
+// ברשומות ישנות הצבירה הוקלדה לפעמים בשדה ההפקדה, לכן הפקדה חריגה לא נספרת בנפרעים
+function _cfDeposit(p, pension){ const d = _cfNum(p.premium), max = pension ? 12000 : (p.old ? 2500 : 10000); return d <= max ? d : 0; }
 function _cfNum(v){ return Number(String(v==null?'':v).replace(/[^\d.]/g,'')) || 0; }
 function clientComm(c){
-  const r = {fin:0, pension:0, risk:0, monthly:0, pending:0, skipped:0, counted:0};
+  const r = {fin:0, pension:0, risk:0, monthly:0, mFin:0, mPension:0, mRisk:0, pending:0, skipped:0, counted:0};
   _cfItems(c).forEach(p => {
-    const t = p.type||'', bal = _cfNum(p.balance), pr = _cfNum(p.premium); let once = 0;
+    const t = p.type||'', bal = _cfNum(p.balance), pr = _cfNum(p.premium); let once = 0, mon = 0;
     if (p.status === 'פגה') return;
-    if (/ביטוח|ריסק/.test(t) && !/מנהלים/.test(t) && pr) { once = pr*12*COMM_RATES.riskUpfront; r.risk += once; r.monthly += pr*COMM_RATES.riskMonthly; }
-    else if (/פנסי/.test(t) && bal) { once = bal/1e6*COMM_RATES.pensionPerMillion; r.pension += once; }
-    else if (/גמל|השתלמות|חי?סכון|סעיף 47/.test(t) && bal) { once = bal/1e6*COMM_RATES.finPerMillion; r.fin += once; }
-    else { r.skipped++; return; }
-    r.counted++; if (p.status === 'בתהליך') r.pending += once;
+    if (/ביטוח|ריסק/.test(t) && !/מנהלים/.test(t)) { once = pr*12*COMM_RATES.riskUpfront; mon = pr*COMM_RATES.riskMonthly; r.risk += once; r.mRisk += mon; }
+    else if (/פנסי/.test(t)) { once = bal/1e6*COMM_RATES.pensionPerMillion; mon = _cfDeposit(p,true)*COMM_RATES.pensionMonthly; r.pension += once; r.mPension += mon; }
+    else if (/גמל|השתלמות|חי?סכון|סעיף 47/.test(t)) { once = bal/1e6*COMM_RATES.finPerMillion; mon = _cfDeposit(p,false)*COMM_RATES.finMonthly; r.fin += once; r.mFin += mon; }
+    if (!once && !mon) { r.skipped++; return; }
+    r.monthly += mon; r.counted++; if (p.status === 'בתהליך') r.pending += once;
   });
   r.once = r.fin + r.pension + r.risk; return r;
 }
@@ -783,12 +785,13 @@ function _cfCell(c){
 }
 function _cfIls(n){ return '₪' + Math.round(n).toLocaleString('he-IL'); }
 function renderCommSummary(list){
-  const s = {fin:0,pension:0,risk:0,monthly:0,pending:0,skipped:0,counted:0,once:0};
+  const s = {fin:0,pension:0,risk:0,monthly:0,mFin:0,mPension:0,mRisk:0,pending:0,skipped:0,counted:0,once:0};
   list.forEach(c => { const r = clientComm(c); Object.keys(s).forEach(k => s[k] += r[k]); });
   const m = _cfVal('cf-ctype');
   const once = `<b>${_cfIls(s.once)}</b> היקפים (חד-פעמי)`, mon = `<b>${_cfIls(s.monthly)}</b> נפרעים לחודש (${_cfIls(s.monthly*12)} לשנה)`;
-  const split = `<br>פיננסים ${_cfIls(s.fin)} · פנסיה ${_cfIls(s.pension)} · ביטוחים ${_cfIls(s.risk)}${s.pending ? ' · מתוכם בתהליך '+_cfIls(s.pending) : ''}`;
-  document.getElementById('cf-comm').innerHTML = `💰 עמלה משוערת ל-${list.length} לקוחות: ` + (m === 'once' ? once + split : m === 'monthly' ? mon : once + ' · ' + mon + split) +
+  const msplit = `<br>נפרעים לחודש: פיננסים ${_cfIls(s.mFin)} · פנסיה ${_cfIls(s.mPension)} · ביטוחים ${_cfIls(s.mRisk)}`;
+  const split = `<br>היקפים: פיננסים ${_cfIls(s.fin)} · פנסיה ${_cfIls(s.pension)} · ביטוחים ${_cfIls(s.risk)}${s.pending ? ' · מתוכם בתהליך '+_cfIls(s.pending) : ''}`;
+  document.getElementById('cf-comm').innerHTML = `💰 עמלה משוערת ל-${list.length} לקוחות: ` + (m === 'once' ? once + split : m === 'monthly' ? mon + msplit : once + ' · ' + mon + split + msplit) +
     `<br><small>חושב לפי ${s.counted} מוצרים.${s.skipped ? ' '+s.skipped+' מוצרים בלי צבירה, פרמיה או שיעור עמלה לא נכללו.' : ''}</small>`;
 }
 function _cfIso(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
