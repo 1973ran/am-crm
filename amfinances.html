@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>רן פיננסים — CRM v26</title>
+<title>רן פיננסים — CRM v27</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;}
@@ -191,7 +191,7 @@ select.form-input{cursor:pointer;}
 <div class="sidebar">
   <div class="logo">
     <div class="logo-ic">AM</div>
-    <div><div class="logo-t">רן פיננסים</div><div class="logo-s">CRM פנסיוני · v26</div></div>
+    <div><div class="logo-t">רן פיננסים</div><div class="logo-s">CRM פנסיוני · v27</div></div>
   </div>
   <div class="nav">
     <div class="nl">ראשי</div>
@@ -335,6 +335,7 @@ select.form-input{cursor:pointer;}
           <button class="btn btn-g" onclick="exportExcel(window._cfList, _cfVal('cf-ctype'))">📤 ייצוא המסוננים</button>
         </div>
         <div id="cf-note" class="cf-note"></div>
+        <div id="cf-count" class="cf-comm"></div>
         <div id="cf-comm" class="cf-comm"></div>
       </div>
       <div class="card">
@@ -702,11 +703,12 @@ const CF_PRODS = [
   ['saving','פוליסת חיסכון', t => /חי?סכון/.test(t)],
   ['s47','סעיף 47', t => /סעיף 47/.test(t)],
   ['life','ביטוח חיים / ריסק', t => /ביטוח חיים|ריסק/.test(t)],
-  ['health','ביטוח בריאות', t => /בריאות|מחלות|סיעוד/.test(t)],
+  ['health','ביטוח בריאות', t => /בריאות|סיעוד/.test(t)],
+  ['ci','מחלות קשות', t => /מחלות/.test(t)],
   ['disab','אובדן כושר', t => /אובדן/.test(t)],
   ['manag','ביטוח מנהלים', t => /מנהלים/.test(t)],
 ];
-const CF_GROUPS = [['הכל',CF_PRODS.map(p => p[0])],['כל הגמל',['gemel','invest']],['כל הפיננסים',['gemel','invest','hisht','saving','s47']],['כל הביטוחים',['life','health','disab','manag']]];
+const CF_GROUPS = [['הכל',CF_PRODS.map(p => p[0])],['כל הגמל',['gemel','invest']],['כל הפיננסים',['gemel','invest','hisht','saving','s47']],['כל הביטוחים',['life','health','ci','disab','manag']]];
 const _cfSel = new Set();
 let _cfNoDate = false;
 const _cfVal = id => document.getElementById(id).value;
@@ -784,7 +786,22 @@ function _cfCell(c){
   return out.join('<br>') || '—';
 }
 function _cfIls(n){ return '₪' + Math.round(n).toLocaleString('he-IL'); }
+function renderPolicyCount(list){
+  const INS = CF_GROUPS.find(g => g[0] === 'כל הביטוחים')[1], n = {}, noSum = {}; let ins = 0, insNo = 0, rest = 0;
+  const who = new Set();
+  list.forEach(c => _cfItems(c).forEach(p => {
+    const k = CF_PRODS.find(x => x[0] !== 'invest' && x[2](p.type||'')) || (_cfIs(p,'invest') ? CF_PRODS.find(x => x[0] === 'invest') : null);
+    const key = k ? k[0] : 'other'; n[key] = (n[key]||0) + 1;
+    if (INS.includes(key)) { ins++; who.add(c.id); if (!_cfNum(p.premium)) insNo++; } else rest++;
+  }));
+  const part = keys => keys.filter(k => n[k]).map(k => `${k === 'other' ? 'אחר' : CF_PRODS.find(x => x[0] === k)[1]} ${n[k]}`).join(' · ');
+  const others = [...CF_PRODS.map(x => x[0]).filter(k => !INS.includes(k)), 'other'];
+  document.getElementById('cf-count').innerHTML = [
+    ins ? `🛡️ ביטוחים: <b>${ins}</b> פוליסות אצל ${who.size} לקוחות: ${part(INS)}${insNo ? ` <small>(${insNo} בלי פרמיה רשומה)</small>` : ''}` : '',
+    rest ? `📦 פנסיה ופיננסים: <b>${rest}</b> מוצרים: ${part(others)}` : ''].filter(Boolean).join('<br>') || '<small>אין מוצרים רשומים בתוצאה</small>';
+}
 function renderCommSummary(list){
+  renderPolicyCount(list);
   const s = {fin:0,pension:0,risk:0,monthly:0,mFin:0,mPension:0,mRisk:0,pending:0,skipped:0,counted:0,once:0};
   list.forEach(c => { const r = clientComm(c); Object.keys(s).forEach(k => s[k] += r[k]); });
   const m = _cfVal('cf-ctype');
@@ -1599,7 +1616,7 @@ function renderChart(labels, values) {
 }
 
 // ─── PRODUCTS ────────────────────────────────────────────────────────────────
-const PRODUCT_TYPES=['קרן פנסיה','קרן השתלמות','קופת גמל','גמל להשקעה','פוליסת חסכון','ביטוח בריאות','ביטוח חיים','ביטוח אובדן כושר','ביטוח מנהלים','אחר'];
+const PRODUCT_TYPES=['קרן פנסיה','קרן השתלמות','קופת גמל','גמל להשקעה','פוליסת חסכון','ביטוח בריאות','ביטוח מחלות קשות','ביטוח חיים','ביטוח אובדן כושר','ביטוח מנהלים','אחר'];
 const COMPANIES_LIST=['הראל','מגדל','מנורה מבטחים','פניקס','כלל','מיטב','איילון','אנליסט','ילין לפידות','אחר'];
 
 function addProduct(data){
