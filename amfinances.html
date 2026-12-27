@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>רן פיננסים — CRM v21</title>
+<title>רן פיננסים — CRM v23</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;}
@@ -66,6 +66,22 @@ tr:hover td{background:rgba(255,255,255,0.02);}
 /* SEARCH */
 .search{display:flex;align-items:center;gap:8px;background:var(--dark3);border:0.5px solid var(--brd2);border-radius:8px;padding:8px 14px;margin-bottom:14px;}
 .search input{flex:1;border:none;background:transparent;font-size:13px;color:var(--txt);outline:none;font-family:inherit;}
+
+/* CLIENT FILTERS */
+.cf-bar{background:var(--dark2);border:0.5px solid var(--brd);border-radius:12px;padding:12px 16px;margin-bottom:14px;}
+.cf-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;}
+.cf-l{font-size:12px;color:var(--txt3);min-width:44px;}
+.cf-chips{display:flex;gap:6px;flex-wrap:wrap;}
+.cf-chip{background:var(--dark3);border:0.5px solid var(--brd2);border-radius:20px;padding:5px 12px;font-size:12px;color:var(--txt);cursor:pointer;font-family:inherit;}
+.cf-chip.cf-g{background:transparent;border-style:dashed;color:var(--txt2);}
+.cf-chip.on{background:var(--acc);color:#04211d;font-weight:700;}
+.cf-in{width:auto !important;padding:5px 9px;font-size:12px;color-scheme:dark;}
+.cf-d{font-size:12px;color:var(--txt3);display:inline-flex;align-items:center;gap:5px;}
+.cf-note{font-size:12px;color:var(--yel);}
+.cf-comm{margin-top:8px;padding-top:10px;border-top:0.5px solid var(--brd);font-size:13px;color:var(--txt);line-height:1.9;}
+.cf-comm b{color:var(--acc);font-size:15px;}
+.cf-comm small{color:var(--txt3);}
+.cf-note a{cursor:pointer;text-decoration:underline;}
 
 /* MODAL */
 .modal-bg{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);z-index:1000;align-items:center;justify-content:center;}
@@ -174,7 +190,7 @@ select.form-input{cursor:pointer;}
 <div class="sidebar">
   <div class="logo">
     <div class="logo-ic">AM</div>
-    <div><div class="logo-t">רן פיננסים</div><div class="logo-s">CRM פנסיוני · v22</div></div>
+    <div><div class="logo-t">רן פיננסים</div><div class="logo-s">CRM פנסיוני · v23</div></div>
   </div>
   <div class="nav">
     <div class="nl">ראשי</div>
@@ -305,6 +321,21 @@ select.form-input{cursor:pointer;}
     <!-- CLIENTS -->
     <div class="panel" id="p-clients">
       <div class="search"><span style="color:var(--txt3)">🔍</span><input id="search-input" placeholder="חפש לקוח — שם, טלפון, ת.ז..." oninput="renderClients()"/></div>
+      <div class="cf-bar" id="cf-bar">
+        <div class="cf-row"><span class="cf-l">מוצר</span><span id="cf-prods" class="cf-chips"></span></div>
+        <div class="cf-row"><span class="cf-l">התאמה</span><select class="form-input cf-in" id="cf-mode" onchange="renderClients()"><option value="any">לפחות אחד מהמוצרים שסומנו</option><option value="all">כל המוצרים שסומנו ביחד</option><option value="only">רק המוצרים שסומנו, בלי אחרים</option></select><label class="cf-d">חברה<select class="form-input cf-in" id="cf-company" onchange="renderClients()"></select></label><label class="cf-d">מצב מוצר<select class="form-input cf-in" id="cf-pstatus" onchange="renderClients()"><option value="">הכל</option><option>פעיל</option><option>בתהליך</option><option>מושהה</option><option>פגה</option></select></label><label class="cf-d">סטטוס לקוח<select class="form-input cf-in" id="cf-status" onchange="renderClients()"><option value="">הכל</option><option>פעיל</option><option>מעקב</option><option>בסיכון</option><option>לא פעיל</option></select></label><label class="cf-d">סוג לקוח<select class="form-input cf-in" id="cf-type" onchange="renderClients()"><option value="">הכל</option><option>שכיר</option><option>עצמאי</option><option>פנסיונר</option></select></label></div>
+        <div class="cf-row"><span class="cf-l">תקופה</span>
+          <select class="form-input cf-in" id="cf-period" onchange="cfPeriod()"><option value="">כל הזמנים</option><option value="year">מתחילת השנה</option><option value="lastyear">שנה קודמת</option><option value="90">90 יום אחרונים</option><option value="custom">טווח תאריכים</option></select>
+          <select class="form-input cf-in" id="cf-month" onchange="cfMonth()"></select>
+          <label class="cf-d">מ־<input class="form-input cf-in" type="date" id="cf-from" onchange="cfCustom()"/></label>
+          <label class="cf-d">עד<input class="form-input cf-in" type="date" id="cf-to" onchange="cfCustom()"/></label>
+          <label class="cf-d">לפי<select class="form-input cf-in" id="cf-basis" onchange="renderClients()"><option value="added">תאריך כניסה ל-CRM</option><option value="join">תאריך הצטרפות</option></select></label>
+          <button class="btn" onclick="cfReset()">↺ נקה סינון</button>
+          <button class="btn btn-g" onclick="exportExcel(window._cfList)">📤 ייצוא המסוננים</button>
+        </div>
+        <div id="cf-note" class="cf-note"></div>
+        <div id="cf-comm" class="cf-comm"></div>
+      </div>
       <div class="card">
         <div class="ch">
           <span class="ct">לקוחות (<span id="client-count-label">0</span>)</span>
@@ -462,6 +493,7 @@ select.form-input{cursor:pointer;}
       <div class="form-group"><label class="form-label">פרמיה חודשית (₪)</label><input class="form-input" id="f-premium" placeholder="2000"/></div>
       <div class="form-group"><label class="form-label">תאריך חידוש</label><input class="form-input" id="f-renewal" type="date"/></div>
       <div class="form-group"><label class="form-label">תאריך לידה</label><input class="form-input" id="f-birth" type="date"/></div>
+      <div class="form-group"><label class="form-label">תאריך הצטרפות</label><input class="form-input" id="f-join" type="date"/></div>
       <div class="form-group full"><label class="form-label">הערות</label><textarea class="form-input" id="f-notes" rows="3" placeholder="הערות נוספות..."></textarea></div>
     </div>
 
@@ -549,7 +581,7 @@ select.form-input{cursor:pointer;}
 </div>
 
 <script>
-window.SEED_CLIENTS = [{"name":"אילן ויצמן","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"פנסיה: נויד | השתלמות: שוגר טפסים 21/04 | ריסק: חתם על מינוי סוכן | ריסק: חתם על מינוי סוכן","idNum":"","birth":"","products":[]},{"name":"אושר אוחנה","phone":"","email":"osher1125@gmail.com","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"פנסיה: נויד | השתלמות: להעביר למור | בריאות: החזר כסף שלחתי לבדיקה של כמה חודשים בכלל | ריסק: ממתין לפוליסה | ריסק: ממתין לפוליסה","idNum":"","birth":"","products":[]},{"name":"רן מסיכה","phone":"0525949449","email":"","type":"שכיר","status":"פעיל","pension":"מגדל","premium":"5000","salary":"250000","source":"","renewal":"","notes":"פנסיה: נויד","idNum":"","birth":"","products":[]},{"name":"נחמה אוזנה","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"פנסיה: צריך להעביר למגדל","idNum":"","birth":"","products":[]},{"name":"שלומי אוזנה","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"פנסיה: חזר למנורה","idNum":"","birth":"","products":[]},{"name":"אמיר סגוקאר","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"פנסיה: נויד","idNum":"","birth":"","products":[]},{"name":"אליאור נהרי","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"פנסיה: , ממתין להפקדה ראשונה | השתלמות: ממתין להפקדה | ריסק: לכל המשפחה מינוי סוכן כלל | ריסק: לכל המשפחה מינוי סוכן כלל","idNum":"","birth":"","products":[]},{"name":"עמית ארוש","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"פנסיה: יש פנסיה אישית , הפקדות וניוד | ריסק: צריך השלמות חוסרים 28/4 | ריסק: צריך השלמות חוסרים 28/4","idNum":"","birth":"","products":[]},{"name":"נתנאל דהן","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"פנסיה: יש פנסיה אישית , הפקדות וניוד","idNum":"","birth":"","products":[]},{"name":"יפית מימון","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"פנסיה: נפתחה קרן מקפת אישית ללא הפקדות, ממתין להפקדה ראשונה מחודש פברואר","idNum":"","birth":"","products":[]},{"name":"אלי מכלוף","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"פנסיה: ניוד 25-6","idNum":"","birth":"","products":[]},{"name":"אלירן פרץ","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"פנסיה: נויד","idNum":"","birth":"","products":[]},{"name":"שמיים שריקי","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"פנסיה: ממתין להפקדה ראשונה","idNum":"","birth":"","products":[]},{"name":"נבו בן שטרית","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"אילן ליברפרינד","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"פנסיה: נויד","idNum":"","birth":"","products":[]},{"name":"אשר אלמלך","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"פנסיה: אין מספר תז","idNum":"","birth":"","products":[]},{"name":"נבו אדרי","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"קובי ביטון","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"פנסיה: העבר נספח ו״ חודש אפריל","idNum":"","birth":"","products":[]},{"name":"ירון שוורץ","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"פנסיה: יש משלימה עם ניוד של 408 שח ואישית ללא הפקדות. לא רואה בקשות ניוד נוספות","idNum":"","birth":"","products":[]},{"name":"ניסים טבקה","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"עומרי נעים","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"פנסיה: נפתחה אישית ומשלימה ללא הפקדות, ממתין להפקדה והניוד למשלימה","idNum":"","birth":"","products":[]},{"name":"אוסקר יגאל","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"פנסיה: אין פנסיה","idNum":"","birth":"","products":[]},{"name":"נגב דוידין","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"פנסיה: יש צפי לניוד לאישית 11.6","idNum":"","birth":"","products":[]},{"name":"פאבלו ברדס","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"פנסיה: נפתחה אישית ומשלימה ללא הפקדות, ממתין להפקדה והניוד למשלימה נדחה, הוא פג תוקף | השתלמות: בדיקה אם הכסף נויד","idNum":"","birth":"","products":[]},{"name":"תומר פיטוסי","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"פנסיה: צריך נספח ו״","idNum":"","birth":"","products":[]},{"name":"יעלה תמרי","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"ברק שמשי","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"פנסיה: נפתחה אישית, יש הפקדות וניוד","idNum":"","birth":"","products":[]},{"name":"גל לוי","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"פנסיה: נפתחה אישית, יש הפקדות וניוד","idNum":"","birth":"","products":[]},{"name":"שקד טסמה","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"ערן בוחבוט","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"פנסיה: שוגר טפסים 21-06 | ריסק: חתם על מינוי סוכן | ריסק: חתם על מינוי סוכן","idNum":"","birth":"","products":[]},{"name":"אבירם זרביב","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"רעות בן שטרית","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"אלישע בר","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"פנסיה: טפסים שוגרו 26/06/25","idNum":"","birth":"","products":[]},{"name":"ליאור דדון","phone":"509348128","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"פנסיה: הפקדה של 3000 לחודש | בריאות: שלחתי ביטול ביטוח משכנתא ולבטל את הביטוח של אובדן כשר עבודה | ריסק: צריך להחתים למינוי סוכן | ריסק: צריך להחתים למינוי סוכן","idNum":"","birth":"","products":[]},{"name":"נדב זהמן","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"אביתר אביטן","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"יוסי כהן","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"ליזו כהן","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"יעקב בן הרוש","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"חן בן הרוש","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"אבירן כרמל","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"אלי צדיקריו","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"פנינה צדיקריו","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"אילן בן עמי","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"נאור בוחבוט","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"נועם ממן","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"עמית הרוש","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"אילן עינבר ליברפרינד","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"דודו אמיר","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"מיה כהן","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"חנניה דרעי","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"איתי בנישתי","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"איציק מלול","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"טבקה ניסים","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"זיו מלול","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"הדס אמיר","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"אופיר דרעי","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"אורטל אוחנה","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"איתי אביטן","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"אימרי אביטן","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"רעות בר","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"אסתי פריים","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"אופק עמוס","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"מלי מלול","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"נגב דוידיאן","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"לירן פרץ","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"שמיים","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"אסתר אוחנה","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"רון אוחנה","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"ריסק: ממתין לפוליסה | ריסק: ממתין לפוליסה","idNum":"","birth":"","products":[]},{"name":"לאלישיב חיון","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"ריסק: מינוי סוכן בכלל | ריסק: מינוי סוכן בכלל","idNum":"","birth":"","products":[]},{"name":"שליו אוסקר","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"ריסק: צירך הר הביטוח | ריסק: צירך הר הביטוח","idNum":"","birth":"","products":[]},{"name":"רועי בנימין","phone":"","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"","source":"","renewal":"","notes":"ריסק: ביטוח ריסק 1.5 m | ריסק: ביטוח ריסק 1.5 m","idNum":"","birth":"","products":[]},{"name":"אדיר שינקולקר","phone":"0504231565","email":"adir.shinkolker@icl-group.com","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"20000","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"אסף  אטיאס","phone":"0508870229","email":"","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"19000","source":"ים המלח","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"אדיר שינקולקר","phone":"504231565","email":"adir.shinkolker@icl-group.com","type":"שכיר","status":"פעיל","pension":"","premium":"","salary":"20000","source":"ייבוא Excel","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"טל מזגאוקר","phone":"0545469565","email":"roymaz4@gmail.com","type":"שכיר","status":"פעיל","pension":"גדל","premium":"2288","salary":"11000","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]},{"name":"דוד ניצן","phone":"0527929470","email":"","type":"שכיר","status":"פעיל","pension":"כלל","premium":"4116","salary":"25000","source":"","renewal":"","notes":"","idNum":"","birth":"","products":[]}];
+window.SEED_CLIENTS = [];
 </script>
 <script>
 // ─── STATE ───────────────────────────────────────────────────────────────────
@@ -661,15 +693,154 @@ function renderDashboard() {
 }
 
 // ─── CLIENTS ─────────────────────────────────────────────────────────────────
+const CF_PRODS = [
+  ['pension','קרן פנסיה', t => /פנסי/.test(t)],
+  ['gemel','קופת גמל', t => /גמל/.test(t) && !/להשקעה/.test(t)],
+  ['invest','גמל להשקעה', t => /גמל להשקעה/.test(t)],
+  ['hisht','קרן השתלמות', t => /השתלמות/.test(t)],
+  ['saving','פוליסת חיסכון', t => /חי?סכון/.test(t)],
+  ['s47','סעיף 47', t => /סעיף 47/.test(t)],
+  ['life','ביטוח חיים / ריסק', t => /ביטוח חיים|ריסק/.test(t)],
+  ['health','ביטוח בריאות', t => /בריאות|מחלות|סיעוד/.test(t)],
+  ['disab','אובדן כושר', t => /אובדן/.test(t)],
+  ['manag','ביטוח מנהלים', t => /מנהלים/.test(t)],
+];
+const CF_GROUPS = [['כל הגמל',['gemel','invest']],['כל הפיננסים',['gemel','invest','hisht','saving','s47']],['כל הביטוחים',['life','health','disab','manag']]];
+const _cfSel = new Set();
+let _cfNoDate = false;
+const _cfVal = id => document.getElementById(id).value;
+function _cfAll(c){
+  const seen = new Set(), out = [];
+  [...(c.products||[]), ...(c.policies||[]).map(p => ({type:p.type, company:p.company, premium:p.premium, balance:p.accumulated, status:p.status}))].forEach(p => {
+    const k = [p.type,p.company,p.premium||'',p.balance||''].join('|'); if (seen.has(k)) return; seen.add(k); out.push(p); });
+  if (c.pension && !out.some(p => /פנסי/.test(p.type||''))) out.push({type:'קרן פנסיה', company:c.pension, premium:'', balance:''});
+  return out;
+}
+function _cfTypes(c){ return _cfAll(c).map(p => p.type||'').filter(Boolean); }
+function _cfIs(p, key){ return CF_PRODS.find(x => x[0] === key)[2](p.type||''); }
+// מוצרים של הלקוח אחרי סינון חברה ומצב מוצר
+function _cfPool(c){
+  const co = _cfVal('cf-company'), st = _cfVal('cf-pstatus');
+  return _cfAll(c).filter(p => (!co || (p.company||'').includes(co)) && (!st || (p.status||'פעיל') === st));
+}
+function _cfHas(c, key){ return key === 'none' ? !_cfAll(c).length : _cfPool(c).some(p => _cfIs(p, key)); }
+function _cfItems(c){
+  const keys = [..._cfSel].filter(k => k !== 'none'), pool = _cfPool(c);
+  return keys.length ? pool.filter(p => keys.some(k => _cfIs(p,k))) : pool;
+}
+function _cfMatch(c){
+  const keys = [..._cfSel];
+  if ((_cfVal('cf-company') || _cfVal('cf-pstatus')) && !_cfPool(c).length) return false;
+  if (!keys.length) return true;
+  const mode = _cfVal('cf-mode');
+  if (mode === 'any') return keys.some(k => _cfHas(c,k));
+  if (!keys.every(k => _cfHas(c,k))) return false;
+  return mode === 'all' || _cfAll(c).every(p => keys.some(k => k !== 'none' && _cfIs(p,k)));
+}
+function cfGroup(i){
+  const k = CF_GROUPS[i][1], on = k.every(x => _cfSel.has(x));
+  k.forEach(x => on ? _cfSel.delete(x) : _cfSel.add(x)); renderClients();
+}
+function cfFillLists(){
+  const co = document.getElementById('cf-company'), cur = co.value;
+  const names = [...new Set(COMPANIES_LIST.filter(n => clients.some(c => _cfAll(c).some(p => (p.company||'').includes(n)))))];
+  co.innerHTML = '<option value="">הכל</option>' + names.map(n => `<option${n===cur?' selected':''}>${n}</option>`).join('');
+  const el = document.getElementById('cf-month'); if (el.options.length) return;
+  const n = new Date(); let h = '<option value="">חודש: 1 עד 1</option>';
+  for (let i = 0; i < 18; i++) { const a = new Date(n.getFullYear(), n.getMonth()-i, 1), b = new Date(a.getFullYear(), a.getMonth()+1, 1);
+    h += `<option value="${_cfIso(a)}">${MONTHS_HE[a.getMonth()]} ${a.getFullYear()} (1.${a.getMonth()+1} עד 1.${b.getMonth()+1})</option>`; }
+  el.innerHTML = h;
+}
+function cfMonth(){
+  const v = _cfVal('cf-month'); let f = '', t = '';
+  if (v) { const [y,m] = v.split('-').map(Number); f = v; t = _cfIso(new Date(y, m, 0)); }
+  document.getElementById('cf-period').value = v ? 'custom' : '';
+  document.getElementById('cf-from').value = f; document.getElementById('cf-to').value = t;
+  _cfNoDate = false; renderClients();
+}
+// שיעורי עמלה: ניתן לשנות כאן
+const COMM_RATES = { finPerMillion:7000, pensionPerMillion:2500, riskUpfront:0.70, riskMonthly:0.23 };
+function _cfNum(v){ return Number(String(v==null?'':v).replace(/[^\d.]/g,'')) || 0; }
+function clientComm(c){
+  const r = {fin:0, pension:0, risk:0, monthly:0, pending:0, skipped:0, counted:0};
+  _cfItems(c).forEach(p => {
+    const t = p.type||'', bal = _cfNum(p.balance), pr = _cfNum(p.premium); let once = 0;
+    if (p.status === 'פגה') return;
+    if (/ביטוח|ריסק/.test(t) && !/מנהלים/.test(t) && pr) { once = pr*12*COMM_RATES.riskUpfront; r.risk += once; r.monthly += pr*COMM_RATES.riskMonthly; }
+    else if (/פנסי/.test(t) && bal) { once = bal/1e6*COMM_RATES.pensionPerMillion; r.pension += once; }
+    else if (/גמל|השתלמות|חי?סכון|סעיף 47/.test(t) && bal) { once = bal/1e6*COMM_RATES.finPerMillion; r.fin += once; }
+    else { r.skipped++; return; }
+    r.counted++; if (p.status === 'בתהליך') r.pending += once;
+  });
+  r.once = r.fin + r.pension + r.risk; return r;
+}
+function _cfIls(n){ return '₪' + Math.round(n).toLocaleString('he-IL'); }
+function renderCommSummary(list){
+  const s = {fin:0,pension:0,risk:0,monthly:0,pending:0,skipped:0,counted:0,once:0};
+  list.forEach(c => { const r = clientComm(c); Object.keys(s).forEach(k => s[k] += r[k]); });
+  document.getElementById('cf-comm').innerHTML = `💰 עמלה משוערת ל-${list.length} לקוחות: <b>${_cfIls(s.once)}</b> חד-פעמי · <b>${_cfIls(s.monthly)}</b> נפרעים לחודש<br>
+    פיננסים ${_cfIls(s.fin)} · פנסיה ${_cfIls(s.pension)} · ביטוחים ${_cfIls(s.risk)}${s.pending ? ' · מתוכם בתהליך '+_cfIls(s.pending) : ''}<br>
+    <small>חושב לפי ${s.counted} מוצרים.${s.skipped ? ' '+s.skipped+' מוצרים בלי צבירה, פרמיה או שיעור עמלה לא נכללו.' : ''}</small>`;
+}
+function _cfIso(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function _cfDate(c, basis){
+  if (basis === 'join') return c.joinDate || '';
+  const d = _addedDate(c); return d ? _cfIso(d) : '';
+}
+function cfToggle(key){ _cfSel.has(key) ? _cfSel.delete(key) : _cfSel.add(key); renderClients(); }
+function cfPeriod(){
+  const v = document.getElementById('cf-period').value, y = new Date().getFullYear();
+  let f = '', t = '';
+  if (v === 'year') f = y+'-01-01';
+  if (v === 'lastyear') { f = (y-1)+'-01-01'; t = (y-1)+'-12-31'; }
+  if (v === '90') { const d = new Date(); d.setDate(d.getDate()-90); f = _cfIso(d); }
+  document.getElementById('cf-month').value = '';
+  if (v !== 'custom') { document.getElementById('cf-from').value = f; document.getElementById('cf-to').value = t; }
+  _cfNoDate = false; renderClients();
+}
+function cfCustom(){ document.getElementById('cf-month').value = ''; document.getElementById('cf-period').value = 'custom'; _cfNoDate = false; renderClients(); }
+function cfReset(){
+  _cfSel.clear(); _cfNoDate = false; window.clientStatusFilter = null;
+  ['cf-period','cf-from','cf-to','search-input','cf-month','cf-company','cf-pstatus','cf-status','cf-type'].forEach(i => document.getElementById(i).value = '');
+  document.getElementById('cf-basis').value = 'added'; document.getElementById('cf-mode').value = 'any'; renderClients();
+}
+function cfShowNoDate(){ _cfNoDate = !_cfNoDate; renderClients(); }
+function setJoinDate(id, v){
+  const c = clients.find(x => x.id == id); if (!c) return;
+  if (v) c.joinDate = v; else delete c.joinDate;
+  save();
+}
+function applyClientFilters(list){
+  cfFillLists();
+  const from = document.getElementById('cf-from').value, to = document.getElementById('cf-to').value;
+  const basis = document.getElementById('cf-basis').value, note = document.getElementById('cf-note');
+  document.getElementById('cf-prods').innerHTML = [...CF_PRODS, ['none','ללא מוצר רשום']].map(p =>
+    `<button class="cf-chip${_cfSel.has(p[0])?' on':''}" onclick="cfToggle('${p[0]}')">${p[1]} (${clients.filter(c => _cfHas(c,p[0])).length})</button>`).join('') +
+    CF_GROUPS.map((g,i) => `<button class="cf-chip cf-g" onclick="cfGroup(${i})">+ ${g[0]}</button>`).join('');
+  const cs = _cfVal('cf-status'), ct = _cfVal('cf-type');
+  list = list.filter(c => _cfMatch(c) && (!cs || (c.status||'פעיל') === cs) && (!ct || c.type === ct));
+  note.innerHTML = '';
+  if (from || to) {
+    const missing = list.filter(c => !_cfDate(c,basis));
+    if (_cfNoDate) list = missing;
+    else list = list.filter(c => { const d = _cfDate(c,basis); return d && (!from || d >= from) && (!to || d <= to); });
+    if (missing.length) note.innerHTML = _cfNoDate
+      ? `מוצגים ${missing.length} לקוחות בלי תאריך. אפשר למלא בעמודת "הצטרפות". <a onclick="cfShowNoDate()">חזרה לתוצאות</a>`
+      : `${missing.length} לקוחות בלי תאריך לא נכללים בתוצאה. <a onclick="cfShowNoDate()">הצג אותם</a>`;
+  }
+  window._cfList = list;
+  renderCommSummary(list);
+  return list;
+}
 function renderClients() {
   const q = (document.getElementById('search-input')?.value || '').toLowerCase();
   const sf = window.clientStatusFilter || null;
-  const filtered = clients.filter(c =>
+  const filtered = applyClientFilters(clients.filter(c =>
     (!sf || (c.status || 'פעיל') === sf) &&
     (c.name.toLowerCase().includes(q) ||
     (c.phone || '').includes(q) ||
     (c.idNum || '').includes(q))
-  );
+  ));
   document.getElementById('client-count-label').textContent = filtered.length;
   
   const tbl = document.getElementById('clients-table');
@@ -679,13 +850,16 @@ function renderClients() {
     return;
   }
   tbl.innerHTML = chip + `<table>
-    <tr><th>שם</th><th>טלפון</th><th>סוג</th><th>חברת פנסיה</th><th>פרמיה</th><th>סטטוס</th><th>פעולות</th></tr>
+    <tr><th>שם</th><th>טלפון</th><th>סוג</th><th>חברת פנסיה</th><th>פרמיה</th><th>נכנס ל-CRM</th><th>עמלה</th><th>הצטרפות</th><th>סטטוס</th><th>פעולות</th></tr>
     ${filtered.map(c => `<tr>
       <td style="cursor:pointer" onclick="showProfile(${c.id})"><strong style="color:var(--txt)">${c.name}</strong></td>
       <td>${c.phone || '—'}</td>
       <td>${c.type || '—'}</td>
       <td>${c.pension || '—'}</td>
       <td>${c.premium ? '₪' + Number(c.premium).toLocaleString() : '—'}</td>
+      <td>${_cfDate(c,'added').split('-').reverse().join('/') || '—'}</td>
+      <td>${clientComm(c).once ? _cfIls(clientComm(c).once) : '—'}</td>
+      <td><input class="form-input cf-in" type="date" value="${c.joinDate||''}" onchange="setJoinDate(${c.id},this.value)" title="תאריך הצטרפות"/></td>
       <td><span class="pill ${c.status === 'פעיל' ? 'pg' : c.status === 'בסיכון' ? 'pr' : 'py'}">${c.status || 'פעיל'}</span></td>
       <td>
         <div style="display:flex;gap:5px">
@@ -791,7 +965,7 @@ function showProfile(id) {
 const EXTRA_FIELDS = [
   ['f-city','city'], ['f-street','street'], ['f-marital','marital'], ['f-smoker','smoker'],
   ['f-spouse-name','spouseName'], ['f-spouse-id','spouseId'], ['f-spouse-birth','spouseBirth'],
-  ['f-lastcontact','lastContact'], ['f-children','children'], ['f-employer','employer'], ['f-employer-id','employerId'],
+  ['f-lastcontact','lastContact'], ['f-children','children'], ['f-employer','employer'], ['f-employer-id','employerId'], ['f-join','joinDate'],
 ];
 
 function openClientModal(id = null) {
@@ -1204,12 +1378,13 @@ document.querySelectorAll('.modal-bg').forEach(bg => {
 });
 
 // ─── EXPORT EXCEL ────────────────────────────────────────────────────────────
-function exportExcel() {
-  if (clients.length === 0) { alert('אין לקוחות לייצוא'); return; }
-  const headers = ['שם','טלפון','מייל','סוג','סטטוס','חברת פנסיה','פרמיה חודשית','שכר','מקור','תאריך חידוש','הערות'];
-  const rows = clients.map(c => [
+function exportExcel(list) {
+  list = Array.isArray(list) ? list : clients;
+  if (list.length === 0) { alert('אין לקוחות לייצוא'); return; }
+  const headers = ['שם','טלפון','מייל','סוג','סטטוס','חברת פנסיה','פרמיה חודשית','שכר','מקור','תאריך חידוש','הערות','תאריך הצטרפות','מוצרים','נכנס ל-CRM','עמלה חד-פעמית משוערת','נפרעים לחודש'];
+  const rows = list.map(c => [
     c.name||'', c.phone||'', c.email||'', c.type||'', c.status||'',
-    c.pension||'', c.premium||'', c.salary||'', c.source||'', c.renewal||'', c.notes||''
+    c.pension||'', c.premium||'', c.salary||'', c.source||'', c.renewal||'', c.notes||'', c.joinDate||'', [...new Set(_cfTypes(c))].join(' | '), _cfDate(c,'added'), Math.round(clientComm(c).once), Math.round(clientComm(c).monthly*100)/100
   ]);
   let csv = '﻿' + headers.join(',') + '\n';
   rows.forEach(r => { csv += r.map(v => '"'+String(v).replace(/"/g,'""')+'"').join(',') + '\n'; });
@@ -1619,7 +1794,7 @@ function showImportPreview() {
 function confirmImport() {
   let added=0, skipped=0;
   _importList.forEach(c => {
-    if (c.phone && clients.find(x=>x.phone===c.phone)) { skipped++; return; }
+    if (clients.some(x=>_sureDup([x,c]))) { skipped++; return; }
     clients.push(c); added++;
   });
   save(); closeModal('import-modal'); renderClients(); updateCounts(); renderDashboard();
@@ -2305,12 +2480,20 @@ function mergeGroup(group){
     ['phone','email','idNum','pension','premium','salary','source','renewal','birth','type','status'].forEach(f=>{ if(!primary[f] && c[f]) primary[f]=c[f]; });
     (c.products||[]).forEach(p=>{ if(!primary.products.find(q=>q.type===p.type && q.company===p.company)) primary.products.push(p); });
     if(c.notes) notes.add(c.notes);
+    if(c.joinDate && (!primary.joinDate || c.joinDate < primary.joinDate)) primary.joinDate=c.joinDate;
+    ['policies','treatments'].forEach(k=>(c[k]||[]).forEach(x=>{ primary[k]=primary[k]?[...primary[k]]:[]; const sig=o=>JSON.stringify({...o,id:0}); if(!primary[k].some(y=>sig(y)===sig(x))) primary[k].push(x); }));
+    Object.keys(c).forEach(k=>{ if(k!=='hideFromNew' && (primary[k]===undefined||primary[k]==='') && c[k]) primary[k]=c[k]; });
     if(c.lastContact && (!primary.lastContact || c.lastContact > primary.lastContact)) primary.lastContact=c.lastContact;
     if(c.createdAt && (!earliest || c.createdAt < earliest)) earliest=c.createdAt;
   });
   primary.notes = [...notes].join(' | ');
   if(earliest) primary.createdAt = earliest;
   return primary;
+}
+// מסומן מראש רק כשהשם זהה לגמרי ואין סתירה בטלפון או בת.ז
+function _sureDup(g){
+  const u=f=>new Set(g.map(f).filter(Boolean)).size;
+  return u(c=>_nameKey(c.name))===1 && u(c=>(c.phone||'').replace(/\D/g,'').replace(/^(972|0)/,''))<=1 && u(c=>(c.idNum||'').replace(/\D/g,'').replace(/^0+/,''))<=1;
 }
 let _dupGroups = [];
 function openMergeTool(){
@@ -2324,7 +2507,7 @@ function openMergeTool(){
     btn.style.display = '';
     prev.innerHTML = `<div style="padding:10px 18px;font-size:13px;color:var(--yel)">נמצאו ${_dupGroups.length} קבוצות כפילות אפשריות · סמן את אלו לאיחוד</div>` +
       _dupGroups.map((g,gi)=>`<div style="padding:12px 18px;border-bottom:0.5px solid var(--brd);display:flex;gap:10px;align-items:flex-start">
-        <input type="checkbox" class="merge-chk" data-gi="${gi}" checked style="margin-top:4px;width:18px;height:18px;cursor:pointer;flex-shrink:0">
+        <input type="checkbox" class="merge-chk" data-gi="${gi}" ${_sureDup(g)?"checked":""} style="margin-top:4px;width:18px;height:18px;cursor:pointer;flex-shrink:0">
         <div style="flex:1">
           ${g.map(c=>`<div style="font-size:13px;color:var(--txt)">• ${c.name} <span style="color:var(--txt3);font-size:11px">${c.phone||''}${c.idNum?' · '+c.idNum:''}${(c.products&&c.products.length)?' · '+c.products.length+' מוצרים':''}</span></div>`).join('')}
           <div style="font-size:11px;color:var(--grn);margin-top:4px">→ יאוחדו ל-"${mergeGroup(g).name}" (כל המוצרים וההערות נשמרים)</div>
